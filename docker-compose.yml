@@ -1,0 +1,162 @@
+services:
+  # ─── PostgreSQL 16 with pgvector ─────────────────────────────
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: almora-postgres
+    environment:
+      POSTGRES_DB: almora
+      POSTGRES_USER: almora
+      POSTGRES_PASSWORD: almora
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U almora -d almora"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ─── RabbitMQ with Management ────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: almora-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+
+  # ─── MinIO (S3 compatible) ──────────────────────────────────
+  minio:
+    image: minio/minio
+    container_name: almora-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ─── Ollama (Local LLM) ────────────────────────────────────
+  ollama:
+    image: ollama/ollama
+    container_name: almora-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:11434/api/tags || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+
+  # ─── Ollama Model Puller (Init Container) ──────────────────
+  ollama-init:
+    image: curlimages/curl:latest
+    container_name: almora-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Pulling Ollama models..."
+        curl -s http://ollama:11434/api/pull -d '{"name":"gemma3:1b"}' || true
+        echo ""
+        curl -s http://ollama:11434/api/pull -d '{"name":"qwen2.5:3b-instruct"}' || true
+        echo ""
+        curl -s http://ollama:11434/api/pull -d '{"name":"nomic-embed-text"}' || true
+        echo ""
+        echo "All models pulled successfully!"
+    restart: "no"
+
+  # ─── Backend API ───────────────────────────────────────────
+  backend-api:
+    build:
+      context: .
+      dockerfile: backend-api/Dockerfile
+    container_name: almora-api
+    ports:
+      - "5000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=almora;Username=almora;Password=almora"
+      Minio__Endpoint: "minio:9000"
+      Minio__AccessKey: "minioadmin"
+      Minio__SecretKey: "minioadmin"
+      RabbitMQ__HostName: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: "guest"
+      RabbitMQ__Password: "guest"
+      Ollama__BaseUrl: "http://ollama:11434"
+      Api__WorkerCallbackBaseUrl: "http://backend-api:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ─── Worker Service ────────────────────────────────────────
+  worker-service:
+    build:
+      context: .
+      dockerfile: worker-service/Dockerfile
+    container_name: almora-worker
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=almora;Username=almora;Password=almora"
+      Minio__Endpoint: "minio:9000"
+      Minio__AccessKey: "minioadmin"
+      Minio__SecretKey: "minioadmin"
+      RabbitMQ__HostName: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: "guest"
+      RabbitMQ__Password: "guest"
+      Ollama__BaseUrl: "http://ollama:11434"
+      Api__WorkerCallbackBaseUrl: "http://backend-api:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  minio_data:
+  ollama_data:
