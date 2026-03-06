@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Pgvector;
 
-#nullable enable
+#nullable disable
 
-namespace ALMora.Api.Data.Migrations
+namespace ALMora.Shared.Data.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration
@@ -11,8 +12,8 @@ namespace ALMora.Api.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Enable pgvector extension
-            migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS vector;");
+            migrationBuilder.AlterDatabase()
+                .Annotation("Npgsql:PostgresExtension:vector", ",,");
 
             migrationBuilder.CreateTable(
                 name: "jobs",
@@ -92,7 +93,6 @@ namespace ALMora.Api.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
-            // Use raw SQL for vector column since EF Core migrations may not handle it natively
             migrationBuilder.CreateTable(
                 name: "extracted_chunks",
                 columns: table => new
@@ -104,27 +104,25 @@ namespace ALMora.Api.Data.Migrations
                     chunk_text = table.Column<string>(type: "text", nullable: false),
                     cleaned_text = table.Column<string>(type: "text", nullable: true),
                     chunk_hash = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    embedding = table.Column<Vector>(type: "vector(768)", nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_extracted_chunks", x => x.chunk_id);
                     table.ForeignKey(
-                        name: "FK_extracted_chunks_jobs_job_id",
-                        column: x => x.job_id,
-                        principalTable: "jobs",
-                        principalColumn: "job_id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
                         name: "FK_extracted_chunks_job_sources_source_id",
                         column: x => x.source_id,
                         principalTable: "job_sources",
                         principalColumn: "source_id",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_extracted_chunks_jobs_job_id",
+                        column: x => x.job_id,
+                        principalTable: "jobs",
+                        principalColumn: "job_id",
+                        onDelete: ReferentialAction.Cascade);
                 });
-
-            // Add vector column via raw SQL
-            migrationBuilder.Sql("ALTER TABLE extracted_chunks ADD COLUMN embedding vector(768);");
 
             migrationBuilder.CreateTable(
                 name: "test_cases",
@@ -166,20 +164,25 @@ namespace ALMora.Api.Data.Migrations
                 {
                     table.PrimaryKey("PK_trace_links", x => x.trace_id);
                     table.ForeignKey(
-                        name: "FK_trace_links_pbis_pbi_id",
-                        column: x => x.pbi_id,
-                        principalTable: "pbis",
-                        principalColumn: "pbi_id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
                         name: "FK_trace_links_extracted_chunks_chunk_id",
                         column: x => x.chunk_id,
                         principalTable: "extracted_chunks",
                         principalColumn: "chunk_id",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_trace_links_pbis_pbi_id",
+                        column: x => x.pbi_id,
+                        principalTable: "pbis",
+                        principalColumn: "pbi_id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
-            // ─── Indexes ─────────────────────────────────────────
+            migrationBuilder.CreateIndex(
+                name: "ix_extracted_chunks_embedding_hnsw",
+                table: "extracted_chunks",
+                column: "embedding")
+                .Annotation("Npgsql:IndexMethod", "hnsw")
+                .Annotation("Npgsql:IndexOperators", new[] { "vector_cosine_ops" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_extracted_chunks_job_source_page",
@@ -187,24 +190,15 @@ namespace ALMora.Api.Data.Migrations
                 columns: new[] { "job_id", "source_id", "page_index" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_extracted_chunks_source_id",
+                table: "extracted_chunks",
+                column: "source_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_extracted_chunks_unique_hash",
                 table: "extracted_chunks",
                 columns: new[] { "job_id", "source_id", "chunk_hash" },
                 unique: true);
-
-            // HNSW vector index for cosine similarity
-            migrationBuilder.Sql(
-                "CREATE INDEX ix_extracted_chunks_embedding_hnsw ON extracted_chunks USING hnsw (embedding vector_cosine_ops);");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_trace_links_pbi_id",
-                table: "trace_links",
-                column: "pbi_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_trace_links_chunk_id",
-                table: "trace_links",
-                column: "chunk_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_job_sources_job_id",
@@ -222,27 +216,39 @@ namespace ALMora.Api.Data.Migrations
                 column: "pbi_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_extracted_chunks_job_id",
-                table: "extracted_chunks",
-                column: "job_id");
+                name: "ix_trace_links_chunk_id",
+                table: "trace_links",
+                column: "chunk_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_extracted_chunks_source_id",
-                table: "extracted_chunks",
-                column: "source_id");
+                name: "ix_trace_links_pbi_id",
+                table: "trace_links",
+                column: "pbi_id");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "trace_links");
-            migrationBuilder.DropTable(name: "test_cases");
-            migrationBuilder.DropTable(name: "extracted_chunks");
-            migrationBuilder.DropTable(name: "pbis");
-            migrationBuilder.DropTable(name: "job_sources");
-            migrationBuilder.DropTable(name: "processed_messages");
-            migrationBuilder.DropTable(name: "jobs");
-            migrationBuilder.Sql("DROP EXTENSION IF EXISTS vector;");
+            migrationBuilder.DropTable(
+                name: "processed_messages");
+
+            migrationBuilder.DropTable(
+                name: "test_cases");
+
+            migrationBuilder.DropTable(
+                name: "trace_links");
+
+            migrationBuilder.DropTable(
+                name: "extracted_chunks");
+
+            migrationBuilder.DropTable(
+                name: "pbis");
+
+            migrationBuilder.DropTable(
+                name: "job_sources");
+
+            migrationBuilder.DropTable(
+                name: "jobs");
         }
     }
 }

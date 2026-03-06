@@ -12,10 +12,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U almora -d almora"]
+      test: [ "CMD-SHELL", "pg_isready -U almora -d almora" ]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 15s
     restart: unless-stopped
 
   # ─── RabbitMQ with Management ────────────────────────────────
@@ -31,10 +32,11 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
       interval: 10s
       timeout: 10s
       retries: 10
+      start_period: 30s
     restart: unless-stopped
 
   # ─── MinIO (S3 compatible) ──────────────────────────────────
@@ -51,7 +53,7 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: [ "CMD", "mc", "ready", "local" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -66,10 +68,11 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:11434/api/tags || exit 1"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
+      test: [ "CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
     restart: unless-stopped
     deploy:
       resources:
@@ -83,7 +86,7 @@ services:
     depends_on:
       ollama:
         condition: service_healthy
-    entrypoint: ["/bin/sh", "-c"]
+    entrypoint: [ "/bin/sh", "-c" ]
     command:
       - |
         echo "Pulling Ollama models..."
@@ -115,7 +118,7 @@ services:
       RabbitMQ__UserName: "guest"
       RabbitMQ__Password: "guest"
       Ollama__BaseUrl: "http://ollama:11434"
-      Api__WorkerCallbackBaseUrl: "http://backend-api:8080"
+      Api__WorkerCallbackBaseUrl: "http://almora-api:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -141,7 +144,7 @@ services:
       RabbitMQ__UserName: "guest"
       RabbitMQ__Password: "guest"
       Ollama__BaseUrl: "http://ollama:11434"
-      Api__WorkerCallbackBaseUrl: "http://backend-api:8080"
+      Api__WorkerCallbackBaseUrl: "http://almora-api:8080"
     depends_on:
       postgres:
         condition: service_healthy

@@ -124,17 +124,41 @@ app.MapHub<JobsHub>("/hubs/jobs").RequireCors("SignalR");
 app.MapHealthChecks("/health");
 
 // ─── Database Migration on Startup ──────────────────────────
+// Retry up to 10 times (5 s apart) so that a brief Postgres startup
+// delay doesn't crash the API. If all retries fail we re-throw so
+// Docker can restart the container cleanly (beats serving 500s).
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AlMoraDbContext>();
-    try
+    var db     = scope.ServiceProvider.GetRequiredService<AlMoraDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    const int maxRetries = 10;
+    Exception? lastEx = null;
+    for (int attempt = 1; attempt <= maxRetries; attempt++)
     {
-        await db.Database.MigrateAsync();
-        app.Logger.LogInformation("Database migrations applied successfully");
+        try
+        {
+            await db.Database.MigrateAsync();
+            app.Logger.LogInformation("Database migrations applied successfully");
+            lastEx = null;
+            break;
+        }
+        catch (Exception ex)
+        {
+            lastEx = ex;
+            app.Logger.LogWarning(
+                ex,
+                "Database not ready (attempt {Attempt}/{Max}), retrying in 5 s...",
+                attempt, maxRetries);
+            await Task.Delay(5_000);
+        }
     }
-    catch (Exception ex)
+
+    if (lastEx is not null)
     {
-        app.Logger.LogError(ex, "Failed to apply database migrations");
+        // Log at Error level and re-throw; Docker will restart the container.
+        app.Logger.LogError(lastEx, "All {Max} migration attempts failed. Aborting startup.", maxRetries);
+        throw lastEx;
     }
 
     // Ensure MinIO bucket exists

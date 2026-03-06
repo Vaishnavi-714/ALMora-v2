@@ -3,6 +3,8 @@ using ALMora.Shared.Data;
 using ALMora.Shared.Infrastructure;
 using ALMora.Worker.Agents;
 using Microsoft.EntityFrameworkCore;
+using Polly;
+using Polly.Extensions.Http;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -15,7 +17,19 @@ builder.Configuration
 builder.Services.AddAlMoraShared(builder.Configuration);
 
 // ─── HttpClient factory for API callbacks ───────────────────
-builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("ApiClient", client =>
+{
+    // Shorter timeout ensures RabbitMQ heartbeats aren't blocked!
+    client.Timeout = TimeSpan.FromSeconds(15);
+})
+.AddPolicyHandler(HttpPolicyExtensions
+    .HandleTransientHttpError()
+    .Or<TaskCanceledException>() // Catch timeouts
+    .WaitAndRetryAsync(3, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)), 
+    onRetry: (outcome, timespan, retryAttempt, context) =>
+    {
+        Console.WriteLine($"[Polly] API call failed. Retrying in {timespan.TotalSeconds}s (Attempt {retryAttempt})");
+    }));
 
 // ─── Register all agents as hosted services ─────────────────
 builder.Services.AddHostedService<IngestionAgent>();

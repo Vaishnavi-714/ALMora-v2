@@ -53,15 +53,16 @@ docker compose up --build
 
 ### 1. Create a Job
 ```bash
-curl -X POST http://localhost:5000/jobs
+$job = Invoke-RestMethod -Method POST http://localhost:5000/jobs
+$job.jobId
 # Response: { "jobId": "uuid", "status": "WaitingForFiles" }
 ```
 
 ### 2. Upload Sources (max 3 per job)
 ```bash
 # Upload a PDF
-curl -X POST http://localhost:5000/jobs/{jobId}/sources/upload \
-  -F "file=@specification.pdf"
+curl.exe -X POST "http://localhost:5000/jobs/$($job.jobId)/sources/upload" 
+  -F "filename.pdf"
 
 # Or paste text
 curl -X POST http://localhost:5000/jobs/{jobId}/sources/paste \
@@ -71,7 +72,7 @@ curl -X POST http://localhost:5000/jobs/{jobId}/sources/paste \
 
 ### 3. Finalize & Start Pipeline
 ```bash
-curl -X POST http://localhost:5000/jobs/{jobId}/finalize
+Invoke-RestMethod -Method POST "http://localhost:5000/jobs/$($job.jobId)/finalize"
 # Pipeline starts: Extraction → Chunking → Cleaning → Backlog Gen → Test Gen → Traceability
 ```
 
