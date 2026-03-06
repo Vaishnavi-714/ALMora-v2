@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ALMora.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+031d68afc57ade3924629c50e3bb7e3da82b6d21")]
 [assembly: System.Reflection.AssemblyProductAttribute("ALMora.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ALMora.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

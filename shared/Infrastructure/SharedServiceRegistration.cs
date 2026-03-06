@@ -29,6 +29,7 @@ public static class SharedServiceRegistration
             {
                 npgsql.UseVector();
                 npgsql.EnableRetryOnFailure(3);
+                npgsql.MigrationsAssembly("ALMora.Shared");
             }));
 
         // MinIO / S3

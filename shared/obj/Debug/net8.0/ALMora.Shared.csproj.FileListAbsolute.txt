@@ -1,12 +1,25 @@
-C:\D drive old\ALMora-v2\shared\bin\Debug\net8.0\ALMora.Shared.deps.json
-C:\D drive old\ALMora-v2\shared\bin\Debug\net8.0\ALMora.Shared.dll
-C:\D drive old\ALMora-v2\shared\bin\Debug\net8.0\ALMora.Shared.pdb
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ALMora.Shared.csproj.AssemblyReference.cache
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ALMora.Shared.GeneratedMSBuildEditorConfig.editorconfig
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ALMora.Shared.AssemblyInfoInputs.cache
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ALMora.Shared.AssemblyInfo.cs
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ALMora.Shared.csproj.CoreCompileInputs.cache
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ALMora.Shared.dll
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\refint\ALMora.Shared.dll
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ALMora.Shared.pdb
-C:\D drive old\ALMora-v2\shared\obj\Debug\net8.0\ref\ALMora.Shared.dll
+C:/D drive old/ALMora-v2/shared/bin/Debug/net8.0/ALMora.Shared.deps.json
+C:/D drive old/ALMora-v2/shared/bin/Debug/net8.0/ALMora.Shared.dll
+C:/D drive old/ALMora-v2/shared/bin/Debug/net8.0/ALMora.Shared.pdb
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ALMora.Shared.csproj.AssemblyReference.cache
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ALMora.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ALMora.Shared.AssemblyInfoInputs.cache
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ALMora.Shared.AssemblyInfo.cs
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ALMora.Shared.csproj.CoreCompileInputs.cache
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ALMora.Shared.dll
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/refint/ALMora.Shared.dll
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ALMora.Shared.pdb
+C:/D drive old/ALMora-v2/shared/obj/Debug/net8.0/ref/ALMora.Shared.dll
+/src/shared/bin/Debug/net8.0/ALMora.Shared.deps.json
+/src/shared/bin/Debug/net8.0/ALMora.Shared.dll
+/src/shared/bin/Debug/net8.0/ALMora.Shared.pdb
+/src/shared/obj/Debug/net8.0/ALMora.Shared.csproj.AssemblyReference.cache
+/src/shared/obj/Debug/net8.0/ALMora.Shared.GeneratedMSBuildEditorConfig.editorconfig
+/src/shared/obj/Debug/net8.0/ALMora.Shared.AssemblyInfoInputs.cache
+/src/shared/obj/Debug/net8.0/ALMora.Shared.AssemblyInfo.cs
+/src/shared/obj/Debug/net8.0/ALMora.Shared.csproj.CoreCompileInputs.cache
+/src/shared/obj/Debug/net8.0/ALMora.Shared.sourcelink.json
+/src/shared/obj/Debug/net8.0/ALMora.Shared.dll
+/src/shared/obj/Debug/net8.0/refint/ALMora.Shared.dll
+/src/shared/obj/Debug/net8.0/ALMora.Shared.pdb
+/src/shared/obj/Debug/net8.0/ref/ALMora.Shared.dll

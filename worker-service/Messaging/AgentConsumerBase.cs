@@ -52,7 +52,9 @@ public abstract class AgentConsumerBase<TPayload> : BackgroundService
             UserName = RabbitSettings.UserName,
             Password = RabbitSettings.Password,
             VirtualHost = RabbitSettings.VirtualHost,
-            DispatchConsumersAsync = true
+            DispatchConsumersAsync = true,
+            AutomaticRecoveryEnabled = true,
+            RequestedHeartbeat = TimeSpan.FromSeconds(60)
         };
 
         var retries = 0;
@@ -170,7 +172,7 @@ public abstract class AgentConsumerBase<TPayload> : BackgroundService
         {
             var apiSettings = services.GetRequiredService<IOptions<ApiSettings>>().Value;
             var httpFactory = services.GetRequiredService<IHttpClientFactory>();
-            var http = httpFactory.CreateClient();
+            var http = httpFactory.CreateClient("ApiClient");
             http.BaseAddress = new Uri(apiSettings.WorkerCallbackBaseUrl);
 
             var response = await http.PostAsJsonAsync($"/internal/jobs/{jobId}/events/{endpoint}", payload, ct);
